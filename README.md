@@ -35,6 +35,6 @@ The deployed backend needs Python 3 and a persistent SQLite directory. Install t
 The optional Groq API key belongs only in the backend configuration. The UiPath workflow falls back to local extraction rules if the AI service is unavailable. The live deployment currently uses the tested rules.
 ## Admin management
 
-The website's Admin Login opens a backend-authenticated session. Admins can create reports, edit item details and Lost/Found status, and delete listings from the shared SQLite database. Deleted imported IDs are kept in a deletion record so a duplicate PDF cannot restore them automatically.
+For the presentation, the website checks the public demo password in the browser immediately. It obtains a backend-authenticated session when the admin first saves a database change. Admins can create reports, edit item details and Lost/Found status, and delete listings from the shared SQLite database. Deleted imported IDs are kept in a deletion record so a duplicate PDF cannot restore them automatically.
 
-Set `FINDIT_ADMIN_PASSWORD_HASH` in the private VPS environment as `salt_hex:pbkdf2_sha256_hex`, using PBKDF2-HMAC-SHA256 with 200,000 iterations. Restart the service after changing the password. Never commit the password or its hash.
+Set `FINDIT_ADMIN_PASSWORD_HASH` in the private VPS environment as `salt_hex:pbkdf2_sha256_hex`, using PBKDF2-HMAC-SHA256 with 200,000 iterations. Restart the service after changing the password. The presentation password is public in the frontend source. Keep private API tokens and hashes out of Git.

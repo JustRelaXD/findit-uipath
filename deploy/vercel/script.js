@@ -6,6 +6,8 @@ let items = sampleItems.slice();
 let selectedFilter = "All";
 let isAdmin = false;
 
+// Presentation-only browser password. It is deliberately public.
+const DEMO_ADMIN_PASSWORD = "findit123";
 let adminToken = "";
 let editingId = null;
 
@@ -283,41 +285,70 @@ function clearAdmin() {
     closeEdit();
     showItems();
 }
-async function adminRequest(path, data) {
-    const response = await fetch(apiBase + "/api/admin" + path, {
+// The prompt is handled entirely in the browser. Obtain a server session only
+// when an actual database change needs to be saved.
+async function getAdminToken() {
+    if (adminToken) return adminToken;
+    const response = await fetch(apiBase + "/api/admin/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + adminToken },
-        body: JSON.stringify(data),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: DEMO_ADMIN_PASSWORD }),
         cache: "no-store"
     });
     const result = await response.json();
-    if (response.status === 401 && path !== "/login") clearAdmin();
-    if (!response.ok) throw new Error(result.error || "Admin request failed");
-    return result;
+    if (!response.ok) throw new Error(result.error || "Unable to connect to the database");
+    if (!isAdmin) throw new Error("Admin login required");
+    adminToken = result.token;
+    return adminToken;
 }
-adminLoginButton.addEventListener("click", async function () {
+async function adminRequest(path, data) {
+    if (!isAdmin) throw new Error("Admin login required");
+    const send = token => fetch(apiBase + "/api/admin" + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify(data),
+        cache: "no-store"
+    });
+    try {
+        let response = await send(await getAdminToken());
+        if (response.status === 401) {
+            adminToken = "";
+            response = await send(await getAdminToken());
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Admin request failed");
+        return result;
+    } catch (error) {
+        if (error instanceof TypeError) throw new Error("Can't reach the database. Try again when connected.");
+        throw error;
+    }
+}
+adminLoginButton.addEventListener("click", function () {
     if (!isAdmin) return openAdminModal();
-    try { await adminRequest("/logout", {}); } finally { clearAdmin(); }
+    const token = adminToken;
+    clearAdmin();
+    if (token) {
+        fetch(apiBase + "/api/admin/logout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: "{}"
+        }).catch(() => {});
+    }
 });
 document.getElementById("cancel-admin").addEventListener("click", closeAdminModal);
 document.getElementById("modal-backdrop").addEventListener("click", closeAdminModal);
-adminForm.addEventListener("submit", async function (event) {
+adminForm.addEventListener("submit", function (event) {
     event.preventDefault();
-    const button = adminForm.querySelector('button[type="submit"]');
-    button.disabled = true;
-    try {
-        const result = await adminRequest("/login", { password: adminPassword.value });
-        adminToken = result.token;
-        isAdmin = true;
-        adminLoginButton.textContent = "Logout Admin";
-        closeAdminModal();
-        showItems();
-    } catch (error) {
-        adminMessage.textContent = error.message;
+    if (adminPassword.value !== DEMO_ADMIN_PASSWORD) {
+        adminMessage.textContent = "Incorrect password";
         adminMessage.style.color = "#b73535";
-    } finally {
-        button.disabled = false;
+        return;
     }
+    isAdmin = true;
+    adminToken = "";
+    adminLoginButton.textContent = "Logout Admin";
+    closeAdminModal();
+    showItems();
 });
 
 function openEdit(item) {
