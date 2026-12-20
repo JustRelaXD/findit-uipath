@@ -81,7 +81,6 @@ def connect():
         with db:
             db.execute("CREATE TABLE IF NOT EXISTS listings (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS status (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL)")
-            db.execute("CREATE TABLE IF NOT EXISTS deleted_listings (id TEXT PRIMARY KEY)")
             yield db
     finally:
         db.close()
@@ -159,7 +158,6 @@ class Handler(BaseHTTPRequestHandler):
                 if row is None:
                     return self.reply(404, {"error": "Listing no longer exists"})
                 if path == "/api/admin/delete":
-                    db.execute("INSERT OR IGNORE INTO deleted_listings(id) VALUES (?)", (item_id,))
                     db.execute("DELETE FROM listings WHERE id=?", (item_id,))
                     db.commit()
                     return self.reply(200, {"ok": True})
@@ -209,11 +207,13 @@ class Handler(BaseHTTPRequestHandler):
                     for item in data:
                         if not isinstance(item,dict) or not all(isinstance(item.get(k),str) and item[k] for k in ("sourceId","name","type","category")) or item["type"] not in ("Lost","Found"):
                             raise ValueError("Invalid listing")
+                    before = db.total_changes
                     db.executemany(
-                        "INSERT INTO listings(id,data) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM deleted_listings WHERE id=?) ON CONFLICT(id) DO NOTHING",
-                        [(item["sourceId"], json.dumps(item), item["sourceId"]) for item in data]
+                        "INSERT INTO listings(id,data) VALUES (?,?) ON CONFLICT(id) DO NOTHING",
+                        [(item["sourceId"], json.dumps(item)) for item in data]
                     )
-                    result = {"accepted": len(data)}
+                    inserted = db.total_changes - before
+                    result = {"accepted": len(data), "inserted": inserted, "duplicates": len(data) - inserted}
                 else:
                     done = data.get("completed")
                     state = data.get("state")

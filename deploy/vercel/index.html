@@ -22,7 +22,7 @@
     </header>
 
     <main>
-        <section class="workflow-panel" aria-labelledby="workflow-title">
+        <section class="workflow-panel" id="workflow-panel" aria-labelledby="workflow-title" hidden>
             <div class="workflow-heading">
                 <div><p class="workflow-kicker">AUTOMATION</p><h2 id="workflow-title">Email import progress</h2></div>
                 <span class="workflow-state" id="workflow-state">Checking status</span>
@@ -32,7 +32,7 @@
                 <li data-stage="email"><span class="step-icon" aria-hidden="true">1</span><span>Email detected <small>Waiting</small></span></li>
                 <li data-stage="download"><span class="step-icon" aria-hidden="true">2</span><span>PDF downloaded <small>Waiting</small></span></li>
                 <li data-stage="ocr"><span class="step-icon" aria-hidden="true">3</span><span>OCR extracts text <small>Waiting</small></span></li>
-                <li data-stage="listing"><span class="step-icon" aria-hidden="true">4</span><span>Draft listing added <small>Waiting</small></span></li>
+                <li data-stage="listing"><span class="step-icon" aria-hidden="true">4</span><span>Listing submitted <small>Waiting</small></span></li>
             </ol>
             <p class="workflow-footnote" id="workflow-updated">Only events reported by UiPath appear here.</p>
         </section>

@@ -447,3 +447,4 @@ footer p, footer small {
 .edit-box label { display: flex; flex-direction: column; gap: 5px; }
 .edit-actions { display: flex; align-items: center; gap: 8px; }
 #edit-message { color: #b73535; }
+.workflow-panel[hidden] { display: none; }

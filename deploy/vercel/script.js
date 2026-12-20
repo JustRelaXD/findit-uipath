@@ -28,6 +28,31 @@ const editMessage = document.getElementById("edit-message");
 // No stage is inferred from a timer, a sent email, or the existence of a PDF.
 const workflowStageNames = ["email", "download", "ocr", "listing"];
 let lastWorkflowRun = null;
+const workflowPanel = document.getElementById("workflow-panel");
+let workflowHideTimer = null;
+
+function updateWorkflowVisibility(data, updated) {
+    if (workflowHideTimer !== null) {
+        clearTimeout(workflowHideTimer);
+        workflowHideTimer = null;
+    }
+    if (!data.completed.includes("email") || data.state === "waiting") {
+        workflowPanel.hidden = true;
+        return;
+    }
+    if (data.state === "complete") {
+        const remaining = Number.isFinite(updated) ? updated + 5000 - Date.now() : 0;
+        workflowPanel.hidden = remaining <= 0;
+        if (remaining > 0) {
+            workflowHideTimer = setTimeout(() => {
+                workflowPanel.hidden = true;
+                workflowHideTimer = null;
+            }, remaining);
+        }
+        return;
+    }
+    workflowPanel.hidden = false;
+}
 
 function renderWorkflowStatus(data) {
     if (!data || !["waiting", "running", "blocked", "error", "complete"].includes(data.state) ||
@@ -55,6 +80,7 @@ function renderWorkflowStatus(data) {
         step.querySelector(".step-icon").textContent = status === "complete" ? "✓" : status === "error" ? "!" : String(index + 1);
     });
     const updated = Date.parse(data.updatedAt);
+    updateWorkflowVisibility(data, updated);
     document.getElementById("workflow-updated").textContent = Number.isNaN(updated) ?
         "Stages update only when the workflow reports them." :
         "Last status update: " + new Date(updated).toLocaleString() + ". Stages require workflow confirmation.";
