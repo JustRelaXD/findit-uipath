@@ -1,0 +1,35 @@
+# FindIt
+
+A campus lost-and-found website with UiPath automation. New Gmail notices are downloaded, read with local OCR, converted to item listings, and submitted to a shared API. The website displays actual workflow progress and flags listings that need review.
+
+## Components
+
+- `workflow/` — Windows UiPath project. Its main workflow checks Gmail once per minute and processes PDF messages received after startup.
+- `deploy/vps/` — dependency-free Python API, SQLite persistence, optional Groq extraction, and systemd service.
+- `deploy/vercel/` — static website configured to read listings and workflow status through Vercel's API rewrites.
+
+## Deploy the frontend
+
+Import this GitHub repository in Vercel. Set **Root Directory** to `deploy/vercel`, **Framework Preset** to **Other**, and leave the build command empty. The included configuration routes public reads to the hosted NetBird API.
+
+## Run UiPath on a Windows laptop
+
+1. Install UiPath Studio and sign in to the authorized UiPath tenant.
+2. Open `workflow/project.json`. Restore the pinned package dependencies.
+3. Open `GmailPolling.xaml` and select the authorized test Gmail connection in the Get Email List, Download Email Attachments, and Mark as Read activities. Confirm the Inbox or the dedicated notice label.
+4. In PowerShell, from the repository root, run:
+
+   ```powershell
+   .\CONFIGURE-REMOTE.ps1 -ApiUrl "https://findit.eu1.netbird.services"
+   ```
+
+   Enter the API token supplied privately by the project owner. It is stored in your local Windows user profile.
+5. Start the workflow and then send a new PDF notice to the connected test account. Wait up to one minute for detection. OCR, extraction and publishing progress will appear on the website.
+
+The account binding must be selected in Studio on a new laptop. Source PDFs, OCR output, SQLite snapshots, API tokens, and Google connection data are excluded from Git.
+
+## VPS API
+
+The deployed backend needs Python 3 and a persistent SQLite directory. Install the service file under systemd and copy `findit.env.example` to a private service environment file. Set the VPS NetBird address, port 8767, database path, and a strong randomly generated API token. Restrict the environment file to the service administrator. Start the service and use `/api/health` to check that it is available.
+
+The optional Groq API key belongs only in the backend configuration. The UiPath workflow falls back to local extraction rules if the AI service is unavailable. The live deployment currently uses the tested rules.

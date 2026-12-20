@@ -1,0 +1,21 @@
+# Local secrets and runtime data
+.env
+.env.*
+!*.env.example
+api.json
+api-local.json
+*.dpapi
+*.sqlite*
+*.db
+*.pdf
+*.ocr.txt
+__pycache__/
+.vercel/
+.local/
+.project/
+.settings/
+.objects/
+.tmh/
+bindings_v2.json
+notice-pdfs/
+notice-ocr/

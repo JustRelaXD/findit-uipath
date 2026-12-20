@@ -1,0 +1,65 @@
+{
+  "name": "FindIt_Gmail_Automation",
+  "projectId": "ec573cb0-b49d-4fa5-af8e-94f12cfd91c5",
+  "previousProjectId": "282e308b-457a-43d0-93f8-b59f1dfbd7db",
+  "description": "Poll Gmail for new PDF notices, OCR and publish reviewed draft listings through the FindIt API.",
+  "main": "GmailPolling.xaml",
+  "dependencies": {
+    "Newtonsoft.Json": "[13.0.4]",
+    "UiPath.CoreIpc": "[2.0.1]",
+    "UiPath.OCR.Activities": "[3.23.0]",
+    "UiPath.PDF.Activities": "[3.22.1]",
+    "UiPath.System.Activities": "[24.11.0-preview]",
+    "UiPath.UIAutomation.Activities": "[25.10.16]",
+    "UiPath.Vision": "[3.16.0]",
+    "UiPath.GSuite.Activities": "[3.13.10]"
+  },
+  "webServices": [],
+  "entitiesStores": [],
+  "schemaVersion": "4.0",
+  "studioVersion": "24.10.5.0",
+  "projectVersion": "1.0.1",
+  "runtimeOptions": {
+    "autoDispose": false,
+    "netFrameworkLazyLoading": false,
+    "isPausable": true,
+    "isAttended": false,
+    "requiresUserInteraction": true,
+    "supportsPersistence": false,
+    "workflowSerialization": "DataContract",
+    "excludedLoggedData": [
+      "Private:*",
+      "*password*"
+    ],
+    "executionType": "Workflow",
+    "readyForPiP": false,
+    "startsInPiP": false,
+    "mustRestoreAllDependencies": true,
+    "pipType": "ChildSession"
+  },
+  "designOptions": {
+    "projectProfile": "Developement",
+    "outputType": "Process",
+    "libraryOptions": {
+      "privateWorkflows": []
+    },
+    "processOptions": {
+      "ignoredFiles": []
+    },
+    "fileInfoCollection": [],
+    "saveToCloud": false
+  },
+  "expressionLanguage": "VisualBasic",
+  "entryPoints": [
+    {
+      "filePath": "GmailPolling.xaml",
+      "uniqueId": "56892ace-5119-4696-94d5-5b34d827b19c",
+      "input": [],
+      "output": []
+    }
+  ],
+  "isTemplate": false,
+  "templateProjectData": {},
+  "publishData": {},
+  "targetFramework": "Windows"
+}
