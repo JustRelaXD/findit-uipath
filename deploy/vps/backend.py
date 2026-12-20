@@ -2,10 +2,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import os, json, sqlite3, hmac, hashlib, secrets, time, threading, uuid
 import ai_extract
+import inspector
 from urllib.error import HTTPError, URLError
 from contextlib import contextmanager
 from datetime import datetime, timezone, date
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get("FINDIT_DB", str(ROOT / "findit.sqlite3")))
@@ -103,7 +104,25 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self):
-        path = urlsplit(self.path).path
+        parsed = urlsplit(self.path)
+        path = parsed.path
+        if path in ("/api/admin/inspector", "/api/admin/inspector/pdf"):
+            if not admin_session(self.headers.get("Authorization", "")):
+                return self.reply(401, {"error": "Admin login required"})
+            if path == "/api/admin/inspector":
+                return self.reply(200, inspector.snapshot())
+            doc_id = parse_qs(parsed.query).get("documentId", [""])[0]
+            pdf = inspector.pdf_bytes(doc_id)
+            if pdf is None:
+                return self.reply(404, {"error": "PDF preview unavailable"})
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(pdf)))
+            self.end_headers()
+            self.wfile.write(pdf)
+            return
         if path not in ("/api/listings", "/api/status", "/api/health"):
             return self.reply(404, {"error":"Unknown endpoint"})
         with connect() as db:
@@ -176,15 +195,21 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path.startswith("/api/admin/"):
             return self.do_admin(path)
-        if path not in ("/api/listings", "/api/status", "/api/extract"):
+        inspector_actions = {"/api/inspector/start": "start", "/api/inspector/ocr": "ocr", "/api/inspector/result": "result"}
+        if path not in ("/api/listings", "/api/status", "/api/extract") and path not in inspector_actions:
             return self.reply(404, {"error":"Unknown endpoint"})
         if not TOKEN or not hmac.compare_digest(self.headers.get("Authorization",""), "Bearer " + TOKEN):
             return self.reply(401, {"error":"Unauthorized"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 2_000_000:
+            limit = 6_000_000 if path == "/api/inspector/start" else 2_000_000
+            if not 0 < length <= limit:
                 raise ValueError("Invalid body length")
             data = json.loads(self.rfile.read(length))
+            if path in inspector_actions:
+                if not inspector.publish(inspector_actions[path], data):
+                    return self.reply(409, {"error": "Inspector document changed"})
+                return self.reply(200, {"ok": True})
             if path == "/api/extract":
                 try:
                     return self.reply(200, ai_extract.extract(data["text"], data["sourceFile"], data["sha256"]))

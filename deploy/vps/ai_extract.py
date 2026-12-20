@@ -2,6 +2,7 @@
 import os
 import json
 import re
+import time
 from datetime import date
 from urllib.request import Request, urlopen
 
@@ -64,6 +65,11 @@ def extract(text, source, digest):
     request=Request("https://api.groq.com/openai/v1/chat/completions",data=json.dumps(body).encode(),
                     headers={"Authorization":"Bearer "+key,"Content-Type":"application/json",
                              "Accept":"application/json","User-Agent":"FindIt/1.0"})
+    started = time.perf_counter()
     with urlopen(request, timeout=25) as response:
         content=json.load(response)["choices"][0]["message"]["content"]
-    return validate_items(json.loads(content),source,digest)
+    items = validate_items(json.loads(content),source,digest)
+    elapsed = round((time.perf_counter() - started) * 1000)
+    for item in items:
+        item.update(extractionMethod="AI", extractionModel=body["model"], extractionDurationMs=elapsed)
+    return items

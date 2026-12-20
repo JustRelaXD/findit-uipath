@@ -38,3 +38,8 @@ The optional Groq API key belongs only in the backend configuration. The UiPath 
 For the presentation, the website checks the public demo password in the browser immediately. It obtains a backend-authenticated session when the admin first saves a database change. Admins can create reports, edit item details and Lost/Found status, and delete listings from the shared SQLite database. Deleting an item removes it from the database. A newly received copy of its PDF can add it again; an already-present item is deduplicated.
 
 Set `FINDIT_ADMIN_PASSWORD_HASH` in the private VPS environment as `salt_hex:pbkdf2_sha256_hex`, using PBKDF2-HMAC-SHA256 with 200,000 iterations. Restart the service after changing the password. The presentation password is public in the frontend source. Keep private API tokens and hashes out of Git.
+## Live AI inspector
+
+Sign in to the website as the presentation admin and select **AI Inspector**. The updated polling workflow publishes each downloaded PDF, its actual local Tesseract OCR text, and the final structured items as they become available. The inspector shows matching extracted phrases in the raw text and reports the actual extraction method, model and provider response time when AI succeeds. PDF previews (up to 4 MiB) and OCR text are kept only in the VPS process's latest short-lived inspector snapshot; the frontend reads them through an admin session. Groq receives text for semantic extraction only. The PDF preview is the unmodified original.
+
+Deploy `inspector.py` with `backend.py` and `ai_extract.py` on the VPS.

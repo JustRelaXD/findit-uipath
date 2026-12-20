@@ -23,6 +23,16 @@ const adminMessage = document.getElementById("admin-message");
 const editModal = document.getElementById("edit-modal");
 const editForm = document.getElementById("edit-form");
 const editMessage = document.getElementById("edit-message");
+const inspectorToggle = document.getElementById("inspector-toggle");
+const inspectorPanel = document.getElementById("inspector-panel");
+const inspectorPdf = document.getElementById("inspector-pdf");
+const inspectorPdfEmpty = document.getElementById("inspector-pdf-empty");
+const inspectorPdfLink = document.getElementById("inspector-open-pdf");
+let inspectorOpen = false;
+let inspectorBusy = false;
+let inspectorDocument = null;
+let inspectorVersion = null;
+let inspectorPdfUrl = null;
 
 // The status file is a local, read-only view of UiPath-reported milestones.
 // No stage is inferred from a timer, a sent email, or the existence of a PDF.
@@ -146,6 +156,7 @@ function makeCard(item) {
         detailsList.appendChild(row);
     }
     addField("Category", item.category);
+    if (item.extractionMethod === "AI") addField("Extraction", item.extractionModel ? "Groq · " + item.extractionModel : "AI");
     addField("Location", item.location);
     addField(item.sourceFile ? (item.dateBasis || (item.date ? "Event date" : item.noticeDate ? "Notice date" : "Date")) : "Date", item.date || item.noticeDate);
     card.appendChild(detailsList);
@@ -309,6 +320,8 @@ function clearAdmin() {
     adminToken = "";
     adminLoginButton.textContent = "Admin Login";
     closeEdit();
+    closeInspector();
+    inspectorToggle.hidden = true;
     showItems();
 }
 // The prompt is handled entirely in the browser. Obtain a server session only
@@ -373,6 +386,7 @@ adminForm.addEventListener("submit", function (event) {
     isAdmin = true;
     adminToken = "";
     adminLoginButton.textContent = "Logout Admin";
+    inspectorToggle.hidden = false;
     closeAdminModal();
     showItems();
 });
@@ -418,3 +432,179 @@ editForm.addEventListener("submit", async function (event) {
         button.disabled = false;
     }
 });
+
+
+// A presentation viewer for actual workflow artifacts. Only the latest notice is retained.
+function resetInspectorPdf() {
+    if (inspectorPdfUrl) URL.revokeObjectURL(inspectorPdfUrl);
+    inspectorPdfUrl = null;
+    inspectorPdf.removeAttribute("src");
+    inspectorPdfLink.removeAttribute("href");
+    inspectorPdf.hidden = true;
+    inspectorPdfLink.hidden = true;
+    inspectorPdfEmpty.hidden = false;
+}
+function closeInspector() {
+    inspectorOpen = false;
+    inspectorPanel.hidden = true;
+    inspectorDocument = null;
+    inspectorVersion = null;
+    resetInspectorPdf();
+}
+inspectorToggle.addEventListener("click", function () {
+    if (!isAdmin) return;
+    inspectorOpen = true;
+    inspectorPanel.hidden = false;
+    inspectorPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    refreshInspector();
+});
+document.getElementById("inspector-close").addEventListener("click", closeInspector);
+async function inspectorFetch(path) {
+    const send = token => fetch(apiBase + "/api/admin/inspector" + path, {
+        headers: { Authorization: "Bearer " + token }, cache: "no-store"
+    });
+    let response = await send(await getAdminToken());
+    if (response.status === 401) {
+        adminToken = "";
+        response = await send(await getAdminToken());
+    }
+    if (!response.ok) throw new Error("Inspector unavailable");
+    return response;
+}
+function formatMillis(ms) {
+    if (!Number.isFinite(ms)) return "";
+    return (ms / 1000).toFixed(1) + " s";
+}
+function renderHighlightedOcr(text, items) {
+    const viewer = document.getElementById("inspector-ocr");
+    viewer.replaceChildren();
+    if (!text) {
+        viewer.textContent = "Waiting for OCR…";
+        return;
+    }
+    const terms = [...new Set(items.flatMap(item => [item.name, item.location]).filter(value => typeof value === "string" && value.length > 3))].sort((a, b) => b.length - a.length);
+    if (!terms.length) {
+        viewer.textContent = text;
+        return;
+    }
+    const escape = term => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // Only exact, case-insensitive matches in the original OCR text are highlighted.
+    const matcher = new RegExp(terms.map(escape).join("|"), "gi");
+    let cursor = 0;
+    for (const match of text.matchAll(matcher)) {
+        viewer.append(document.createTextNode(text.slice(cursor, match.index)));
+        const mark = document.createElement("mark");
+        mark.textContent = match[0];
+        viewer.appendChild(mark);
+        cursor = match.index + match[0].length;
+    }
+    viewer.append(document.createTextNode(text.slice(cursor)));
+}
+function renderInspectorItems(items) {
+    const container = document.getElementById("inspector-items");
+    container.replaceChildren();
+    if (!items.length) {
+        const placeholder = document.createElement("p");
+        placeholder.className = "inspector-placeholder";
+        placeholder.textContent = "Structured results will appear after classification.";
+        container.appendChild(placeholder);
+        return;
+    }
+    items.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "inspector-item";
+        const title = document.createElement("h4");
+        title.textContent = item.name || "Item";
+        const badge = document.createElement("span");
+        badge.className = "badge " + (item.type === "Lost" ? "Lost" : "Found");
+        badge.textContent = item.type || "";
+        const fields = document.createElement("dl");
+        fields.className = "inspector-fields";
+        for (const [label, value] of [
+            ["Category", item.category], ["Location", item.location],
+            [item.dateBasis || "Date", item.date || item.noticeDate],
+            ["Description", item.description]
+        ]) {
+            const row = document.createElement("div");
+            const dt = document.createElement("dt");
+            const dd = document.createElement("dd");
+            dt.textContent = label;
+            dd.textContent = value || "Not specified";
+            row.append(dt, dd);
+            fields.appendChild(row);
+        }
+        card.append(title, badge, fields);
+        container.appendChild(card);
+    });
+}
+async function renderInspector(data) {
+    const phase = document.getElementById("inspector-phase");
+    if (!data.active) {
+        inspectorDocument = null;
+        inspectorVersion = null;
+        resetInspectorPdf();
+        inspectorPdfEmpty.textContent = "The downloaded document will appear here.";
+        document.getElementById("inspector-source").textContent = "Waiting for a new PDF notice.";
+        phase.textContent = "Waiting";
+        phase.dataset.state = "waiting";
+        document.getElementById("inspector-ocr-time").textContent = "";
+        document.getElementById("inspector-model").textContent = "";
+        document.getElementById("inspector-extract-time").textContent = "";
+        renderHighlightedOcr("", []);
+        renderInspectorItems([]);
+        document.getElementById("inspector-message").textContent = "Live data from the UiPath workflow.";
+        return;
+    }
+    const changed = inspectorDocument !== data.documentId;
+    if (changed) {
+        resetInspectorPdf();
+        inspectorDocument = data.documentId;
+    }
+    if (changed || inspectorVersion !== data.updatedAt) {
+        inspectorVersion = data.updatedAt;
+        document.getElementById("inspector-source").textContent = data.sourceFile;
+        phase.textContent = { downloaded: "OCR running", ocr: "Extracting and classifying", complete: "Complete" }[data.phase] || "Processing";
+        phase.dataset.state = data.phase === "complete" ? "complete" : "running";
+        document.getElementById("inspector-ocr-time").textContent = formatMillis(data.ocrMs);
+        const extractionModel = data.method === "AI" && data.model ? "Groq · " + data.model : data.method === "Rules" ? "UiPath rules" : data.method === "Mixed" ? "AI + UiPath rules" : "";
+        document.getElementById("inspector-model").textContent = extractionModel;
+        document.getElementById("inspector-extract-time").textContent = data.providerMs != null ?
+            "AI response: " + formatMillis(data.providerMs) : data.extractionMs != null ? "Extraction and publishing: " + formatMillis(data.extractionMs) : "";
+        renderHighlightedOcr(data.ocrText || "", data.items || []);
+        renderInspectorItems(data.items || []);
+        document.getElementById("inspector-message").textContent = data.resultMessage ||
+            (data.textTruncated ? "OCR text truncated at the preview limit." : data.phase === "downloaded" ? "UiPath has downloaded the PDF." : "UiPath OCR completed; extracting item fields.");
+    }
+    if (!data.pdfAvailable) {
+        inspectorPdfEmpty.textContent = "PDF exceeds the preview limit or is unavailable.";
+    } else if (!inspectorPdfUrl) {
+        inspectorPdfEmpty.textContent = "Loading original PDF…";
+        try {
+            const response = await inspectorFetch("/pdf?documentId=" + encodeURIComponent(data.documentId));
+            const blob = await response.blob();
+            if (!inspectorOpen || inspectorDocument !== data.documentId) return;
+            inspectorPdfUrl = URL.createObjectURL(blob);
+            inspectorPdf.src = inspectorPdfUrl;
+            inspectorPdfLink.href = inspectorPdfUrl;
+            inspectorPdf.hidden = false;
+            inspectorPdfLink.hidden = false;
+            inspectorPdfEmpty.hidden = true;
+        } catch (error) {
+            inspectorPdfEmpty.textContent = "PDF preview unavailable. Retrying…";
+        }
+    }
+}
+async function refreshInspector() {
+    if (!inspectorOpen || !isAdmin || inspectorBusy) return;
+    inspectorBusy = true;
+    try {
+        const response = await inspectorFetch("");
+        const data = await response.json();
+        if (inspectorOpen && isAdmin) await renderInspector(data);
+    } catch (error) {
+        document.getElementById("inspector-message").textContent = "Unable to reach the inspector. Retrying…";
+    } finally {
+        inspectorBusy = false;
+    }
+}
+setInterval(refreshInspector, 1500);

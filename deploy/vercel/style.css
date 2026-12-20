@@ -448,3 +448,27 @@ footer p, footer small {
 .edit-actions { display: flex; align-items: center; gap: 8px; }
 #edit-message { color: #b73535; }
 .workflow-panel[hidden] { display: none; }
+.inspector-panel[hidden], .inspector-toggle[hidden], #inspector-pdf[hidden], #inspector-open-pdf[hidden], #inspector-pdf-empty[hidden] { display: none !important; }
+.inspector-panel { max-width: 1480px; width: calc(100% - 40px); margin: 24px auto; padding: 22px; background: #fff; border: 1px solid #d9e9df; border-radius: 14px; box-sizing: border-box; }
+.inspector-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.inspector-header h2 { margin: 0 0 4px; font-size: 23px; }
+.inspector-header p { margin: 0; overflow-wrap: anywhere; }
+.inspector-controls, .inspector-pane-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.inspector-grid { display: grid; grid-template-columns: 1.05fr 1fr 1fr; gap: 14px; }
+.inspector-pane { min-width: 0; border: 1px solid #d9e9df; border-radius: 10px; padding: 14px; background: #fafcfb; }
+.inspector-pane-header h3 { margin: 0; font-size: 16px; }
+.inspector-meta, .inspector-link { color: #17734e; font-size: 12px; font-weight: 600; }
+.inspector-caption { color: #637369; font-size: 12px; margin: 8px 0; }
+#inspector-pdf { border: 1px solid #d9e1db; border-radius: 6px; margin-top: 12px; width: 100%; height: 525px; background: #fff; }
+.inspector-placeholder { display: grid; place-items: center; min-height: 130px; padding: 24px; text-align: center; color: #637369; }
+.inspector-ocr { background: #fff; color: #263b34; border: 1px solid #e0e8e3; border-radius: 6px; padding: 14px; height: 485px; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: Consolas, "Courier New", monospace; font-size: 12px; line-height: 1.65; }
+.inspector-ocr mark { color: #143b2d; background: #d3f4cd; padding: 1px 0; border-radius: 2px; }
+.inspector-items { max-height: 520px; overflow-y: auto; display: grid; gap: 12px; }
+.inspector-item { background: #fff; border: 1px solid #d9e9df; padding: 12px; border-radius: 8px; }
+.inspector-item h4 { margin: 0 0 8px; font-size: 15px; }
+.inspector-fields { display: grid; gap: 5px; margin: 10px 0 0; font-size: 12px; }
+.inspector-fields div { display: grid; grid-template-columns: 80px 1fr; gap: 6px; }
+.inspector-fields dt { color: #637369; }
+.inspector-fields dd { margin: 0; overflow-wrap: anywhere; }
+.inspector-footer { margin: 14px 0 0; font-size: 13px; color: #17734e; }
+@media (max-width: 1000px) { .inspector-grid { grid-template-columns: 1fr; } .inspector-pane { min-height: 160px; } .inspector-panel { width: calc(100% - 24px); padding: 14px; } }
