@@ -10,7 +10,7 @@ A campus lost-and-found website with UiPath automation. New Gmail notices are do
 
 ## Deploy the frontend
 
-Import this GitHub repository in Vercel. Set **Root Directory** to `deploy/vercel`, **Framework Preset** to **Other**, and leave the build command empty. The included configuration routes public reads to the hosted NetBird API.
+Import this GitHub repository in Vercel. Keep the **Root Directory** at the repository root, set **Framework Preset** to **Other**, and leave the build command empty. The root `vercel.json` selects `deploy/vercel` as the static output directory. If you selected `deploy/vercel` as the root already, its local configuration works as well. The included configuration routes public reads to the hosted NetBird API.
 
 ## Run UiPath on a Windows laptop
 

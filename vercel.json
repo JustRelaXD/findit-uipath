@@ -1,0 +1,19 @@
+{
+  "rewrites": [
+    {
+      "destination": "https://findit.eu1.netbird.services/api/listings",
+      "source": "/api/listings"
+    },
+    {
+      "destination": "https://findit.eu1.netbird.services/api/status",
+      "source": "/api/status"
+    },
+    {
+      "destination": "https://findit.eu1.netbird.services/api/health",
+      "source": "/api/health"
+    }
+  ],
+  "framework": null,
+  "outputDirectory": "deploy/vercel",
+  "buildCommand": ""
+}
