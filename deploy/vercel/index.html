@@ -16,7 +16,7 @@
                 <a href="#home">Home</a>
                 <a href="#report">Report Item</a>
                 <a href="#browse">Browse</a>
-                <button type="button" id="admin-login-button" class="admin-login-button" hidden>Admin Login</button>
+                <button type="button" id="admin-login-button" class="admin-login-button">Admin Login</button>
             </div>
         </nav>
     </header>
@@ -27,7 +27,7 @@
                 <div><p class="workflow-kicker">AUTOMATION</p><h2 id="workflow-title">Email import progress</h2></div>
                 <span class="workflow-state" id="workflow-state">Checking status</span>
             </div>
-            <p id="workflow-message" class="workflow-message" role="status" aria-live="polite">Checking the local workflow status…</p>
+            <p id="workflow-message" class="workflow-message" role="status" aria-live="polite">Checking the workflow status…</p>
             <ol class="workflow-steps" aria-label="Email import steps">
                 <li data-stage="email"><span class="step-icon" aria-hidden="true">1</span><span>Email detected <small>Waiting</small></span></li>
                 <li data-stage="download"><span class="step-icon" aria-hidden="true">2</span><span>PDF downloaded <small>Waiting</small></span></li>
@@ -49,10 +49,13 @@
 
         <section class="section" id="report">
             <h2>Report an item</h2>
-            <p class="muted">Fill in the details below to add a report.</p>
+            <p class="muted">Sign in as an admin to add a report to the shared database.</p>
             <form id="report-form">
                 <label>Item name
                     <input id="name" type="text" placeholder="e.g. Black wallet" required>
+                </label>
+                <label>Status
+                    <select id="report-type"><option>Lost</option><option>Found</option></select>
                 </label>
                 <label>Category
                     <select id="category" required>
@@ -82,7 +85,7 @@
         <section class="section" id="browse">
             <h2>Browse reports</h2>
             <p class="muted">Search by item name or location.</p>
-            <p id="import-status" class="muted" aria-live="polite">Loading local imports…</p>
+            <p id="import-status" class="muted" aria-live="polite">Loading reports…</p>
             <p class="muted">OCR results are drafts: check every extracted item against its source PDF before using it.</p>
             <input id="search" type="search" placeholder="Search items...">
             <div class="filters">
@@ -99,7 +102,7 @@
     <footer>
         <strong class="logo">Find<span>It</span></strong>
         <p>Campus Lost &amp; Found demonstration website.</p>
-        <small>Imported reports are stored locally for this test only. Manual reports and status changes reset on refresh.</small>
+        <small>Imported reports and admin changes are saved to the shared FindIt database.</small>
     </footer>
 
     <div id="admin-modal" class="modal" hidden>
@@ -108,11 +111,35 @@
             <h2 id="admin-title">Admin Login</h2>
             <form id="admin-form">
                 <label class="admin-label">Password
-                    <input id="admin-password" type="password" required>
+                    <input id="admin-password" type="password" autocomplete="current-password" required>
                 </label>
                 <button class="button" type="submit">Login</button>
                 <button class="cancel-button" type="button" id="cancel-admin">Cancel</button>
                 <p id="admin-message" aria-live="polite"></p>
+            </form>
+        </section>
+    </div>
+    <div id="edit-modal" class="modal" hidden>
+        <div class="modal-backdrop" id="edit-backdrop"></div>
+        <section class="modal-box edit-box" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+            <h2 id="edit-title">Edit report</h2>
+            <form id="edit-form">
+                <label>Item name <input id="edit-name" maxlength="200" required></label>
+                <label>Status <select id="edit-type"><option>Lost</option><option>Found</option></select></label>
+                <label>Category
+                    <select id="edit-category" required>
+                        <option>Electronics</option><option>ID Cards</option><option>Books</option>
+                        <option>Accessories</option><option>Bottles</option><option>Other</option>
+                    </select>
+                </label>
+                <label>Location <input id="edit-location" maxlength="300"></label>
+                <label>Date <input id="edit-date" type="date"></label>
+                <label>Description <textarea id="edit-description" rows="3" maxlength="2000"></textarea></label>
+                <div class="edit-actions">
+                    <button class="button" type="submit">Save changes</button>
+                    <button class="cancel-button" type="button" id="cancel-edit">Cancel</button>
+                </div>
+                <p id="edit-message" aria-live="polite"></p>
             </form>
         </section>
     </div>

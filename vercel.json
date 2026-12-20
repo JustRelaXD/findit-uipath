@@ -11,6 +11,10 @@
     {
       "destination": "https://findit.eu1.netbird.services/api/health",
       "source": "/api/health"
+    },
+    {
+      "source": "/api/admin/:path*",
+      "destination": "https://findit.eu1.netbird.services/api/admin/:path*"
     }
   ],
   "framework": null,

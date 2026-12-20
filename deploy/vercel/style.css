@@ -439,3 +439,11 @@ footer p, footer small {
 }
 
 .review-warning { color: #8b4c09; font-weight: 600; }
+.admin-action { display: flex; gap: 8px; flex-wrap: wrap; }
+.delete-button { border: 1px solid #c66; background: #fff; color: #a32d2d; border-radius: 6px; cursor: pointer; padding: 7px 10px; font-size: 12px; }
+.delete-button:hover { background: #fff1f1; }
+.edit-box { max-width: 480px; margin: 5vh auto 0; max-height: 90vh; overflow-y: auto; }
+.edit-box form { display: grid; gap: 10px; }
+.edit-box label { display: flex; flex-direction: column; gap: 5px; }
+.edit-actions { display: flex; align-items: center; gap: 8px; }
+#edit-message { color: #b73535; }

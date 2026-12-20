@@ -33,3 +33,8 @@ The account binding must be selected in Studio on a new laptop. Source PDFs, OCR
 The deployed backend needs Python 3 and a persistent SQLite directory. Install the service file under systemd and copy `findit.env.example` to a private service environment file. Set the VPS NetBird address, port 8767, database path, and a strong randomly generated API token. Restrict the environment file to the service administrator. Start the service and use `/api/health` to check that it is available.
 
 The optional Groq API key belongs only in the backend configuration. The UiPath workflow falls back to local extraction rules if the AI service is unavailable. The live deployment currently uses the tested rules.
+## Admin management
+
+The website's Admin Login opens a backend-authenticated session. Admins can create reports, edit item details and Lost/Found status, and delete listings from the shared SQLite database. Deleted imported IDs are kept in a deletion record so a duplicate PDF cannot restore them automatically.
+
+Set `FINDIT_ADMIN_PASSWORD_HASH` in the private VPS environment as `salt_hex:pbkdf2_sha256_hex`, using PBKDF2-HMAC-SHA256 with 200,000 iterations. Restart the service after changing the password. Never commit the password or its hash.

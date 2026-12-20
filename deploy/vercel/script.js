@@ -6,8 +6,8 @@ let items = sampleItems.slice();
 let selectedFilter = "All";
 let isAdmin = false;
 
-// Demo password only. Do not use this frontend-only check for real security.
-const ADMIN_PASSWORD = null;
+let adminToken = "";
+let editingId = null;
 
 const form = document.getElementById("report-form");
 const itemsContainer = document.getElementById("items");
@@ -18,6 +18,9 @@ const adminModal = document.getElementById("admin-modal");
 const adminForm = document.getElementById("admin-form");
 const adminPassword = document.getElementById("admin-password");
 const adminMessage = document.getElementById("admin-message");
+const editModal = document.getElementById("edit-modal");
+const editForm = document.getElementById("edit-form");
+const editMessage = document.getElementById("edit-message");
 
 // The status file is a local, read-only view of UiPath-reported milestones.
 // No stage is inferred from a timer, a sent email, or the existence of a PDF.
@@ -148,24 +151,29 @@ function makeCard(item) {
         card.appendChild(details);
     }
 
-    // Only show the status-change button after admin login.
-    if (isAdmin) {
+    if (isAdmin && item.sourceId) {
         const action = document.createElement("div");
         action.className = "admin-action";
-
-        const changeButton = document.createElement("button");
-        changeButton.type = "button";
-        changeButton.className = "button";
-        changeButton.textContent = item.type === "Lost" ? "Change to Found" : "Change to Lost";
-
-        changeButton.addEventListener("click", function () {
-            item.type = item.type === "Lost" ? "Found" : "Lost";
-            showItems();
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "button";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => openEdit(item));
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", async () => {
+            if (!window.confirm("Delete " + item.name + " from FindIt?")) return;
+            try {
+                await adminRequest("/delete", { sourceId: item.sourceId });
+                await refreshImports();
+            } catch (error) {
+                window.alert(error.message);
+            }
         });
-
-        action.appendChild(changeButton);
+        action.append(editButton, deleteButton);
         card.appendChild(action);
-
     }
 
     return card;
@@ -197,38 +205,32 @@ function showItems() {
         items.filter(function (item) { return item.type === "Found"; }).length;
 }
 
-// Add a new report to the list without reloading the page.
-form.addEventListener("submit", function (event) {
+// Admin-created manual reports are saved to the same shared database.
+form.addEventListener("submit", async function (event) {
     event.preventDefault();
-
+    if (!isAdmin) {
+        message.textContent = "Please sign in as an admin to submit a report.";
+        openAdminModal();
+        return;
+    }
     const newItem = {
-        type: "Lost",
+        type: document.getElementById("report-type").value,
         name: document.getElementById("name").value.trim(),
         category: document.getElementById("category").value,
         location: document.getElementById("location").value.trim(),
         date: document.getElementById("date").value,
         description: document.getElementById("description").value.trim()
     };
-
-    if (!newItem.name || !newItem.category || !newItem.location ||
-        !newItem.date || !newItem.description) {
-        message.textContent = "Please complete every field.";
+    try {
+        await adminRequest("/create", newItem);
+        form.reset();
+        message.textContent = "Report saved successfully.";
+        message.style.color = "#17734e";
+        await refreshImports();
+    } catch (error) {
+        message.textContent = error.message;
         message.style.color = "#b73535";
-        return;
     }
-
-    items.unshift(newItem);
-    form.reset();
-    message.textContent = "Report added successfully!";
-    message.style.color = "#17734e";
-
-    search.value = "";
-    selectedFilter = "All";
-    document.querySelectorAll(".filter").forEach(function (button) {
-        button.classList.toggle("active", button.dataset.filter === "All");
-    });
-
-    showItems();
 });
 
 // Search as the user types.
@@ -247,66 +249,115 @@ document.querySelectorAll(".filter").forEach(function (button) {
     });
 });
 
-// Refresh generated datasets without removing manually added in-memory reports.
-let importedItems = [];
-function refreshImports() {
-return Promise.allSettled([apiBase + "/api/listings"].map(function (url) {
-    return fetch(url, { cache: "no-store" }).then(function (response) {
-        if (!response.ok) throw new Error("Import unavailable");
-        return response.json();
-    }).then(function (data) {
-        if (!Array.isArray(data)) throw new Error("Invalid import file");
-        return data;
-    });
-})).then(function (results) {
-    const imports = [];
-    results.forEach(function (result) {
-        if (result.status === "fulfilled") imports.push(...result.value);
-    });
-    items = imports.concat(items.filter(function (item) { return !importedItems.includes(item); }));
-    importedItems = imports;
-    showItems();
-    document.getElementById("import-status").textContent =
-        imports.length + " imported report(s) loaded." +
-        (results.some(function (r) { return r.status === "rejected"; }) ?
-            " An import file is unavailable; check the guide." : "");
-});
+// Refresh records from the shared database.
+async function refreshImports() {
+    try {
+        const response = await fetch(apiBase + "/api/listings", { cache: "no-store" });
+        if (!response.ok) throw new Error("Reports unavailable");
+        const data = await response.json();
+        if (!Array.isArray(data)) throw new Error("Invalid reports");
+        items = data;
+        showItems();
+        document.getElementById("import-status").textContent = items.length + " report(s) loaded.";
+    } catch (error) {
+        document.getElementById("import-status").textContent = "Unable to refresh reports. Please try again.";
+    }
 }
 showItems();
 refreshImports();
 
-/* Admin login popup controls. */
-adminLoginButton.addEventListener("click", function () {
-    if (isAdmin) {
-        isAdmin = false;
-        adminLoginButton.textContent = "Admin Login";
-        showItems();
-    } else {
-        adminMessage.textContent = "";
-        adminMessage.style.color = "#25332d";
-        adminPassword.value = "";
-        adminModal.hidden = false;
-        adminPassword.focus();
-    }
-});
-
+function openAdminModal() {
+    adminMessage.textContent = "";
+    adminPassword.value = "";
+    adminModal.hidden = false;
+    adminPassword.focus();
+}
 function closeAdminModal() {
     adminModal.hidden = true;
+    adminPassword.value = "";
 }
-
+function clearAdmin() {
+    isAdmin = false;
+    adminToken = "";
+    adminLoginButton.textContent = "Admin Login";
+    closeEdit();
+    showItems();
+}
+async function adminRequest(path, data) {
+    const response = await fetch(apiBase + "/api/admin" + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + adminToken },
+        body: JSON.stringify(data),
+        cache: "no-store"
+    });
+    const result = await response.json();
+    if (response.status === 401 && path !== "/login") clearAdmin();
+    if (!response.ok) throw new Error(result.error || "Admin request failed");
+    return result;
+}
+adminLoginButton.addEventListener("click", async function () {
+    if (!isAdmin) return openAdminModal();
+    try { await adminRequest("/logout", {}); } finally { clearAdmin(); }
+});
 document.getElementById("cancel-admin").addEventListener("click", closeAdminModal);
 document.getElementById("modal-backdrop").addEventListener("click", closeAdminModal);
-
-adminForm.addEventListener("submit", function (event) {
+adminForm.addEventListener("submit", async function (event) {
     event.preventDefault();
-
-    if (adminPassword.value === ADMIN_PASSWORD) {
+    const button = adminForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+        const result = await adminRequest("/login", { password: adminPassword.value });
+        adminToken = result.token;
         isAdmin = true;
         adminLoginButton.textContent = "Logout Admin";
         closeAdminModal();
         showItems();
-    } else {
-        adminMessage.textContent = "Incorrect password. Please try again.";
+    } catch (error) {
+        adminMessage.textContent = error.message;
         adminMessage.style.color = "#b73535";
+    } finally {
+        button.disabled = false;
+    }
+});
+
+function openEdit(item) {
+    editingId = item.sourceId;
+    document.getElementById("edit-name").value = item.name || "";
+    document.getElementById("edit-type").value = item.type;
+    document.getElementById("edit-category").value = item.category;
+    document.getElementById("edit-location").value = item.location || "";
+    document.getElementById("edit-date").value = item.date || "";
+    document.getElementById("edit-description").value = item.description || "";
+    editMessage.textContent = "";
+    editModal.hidden = false;
+    document.getElementById("edit-name").focus();
+}
+function closeEdit() {
+    editingId = null;
+    editModal.hidden = true;
+}
+document.getElementById("cancel-edit").addEventListener("click", closeEdit);
+document.getElementById("edit-backdrop").addEventListener("click", closeEdit);
+editForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!editingId) return;
+    const button = editForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+        await adminRequest("/update", {
+            sourceId: editingId,
+            name: document.getElementById("edit-name").value,
+            type: document.getElementById("edit-type").value,
+            category: document.getElementById("edit-category").value,
+            location: document.getElementById("edit-location").value,
+            date: document.getElementById("edit-date").value,
+            description: document.getElementById("edit-description").value
+        });
+        closeEdit();
+        await refreshImports();
+    } catch (error) {
+        editMessage.textContent = error.message;
+    } finally {
+        button.disabled = false;
     }
 });
