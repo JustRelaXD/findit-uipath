@@ -32,7 +32,7 @@ The account binding must be selected in Studio on a new laptop. Source PDFs, OCR
 
 The deployed backend needs Python 3 and a persistent SQLite directory. Install the service file under systemd and copy `findit.env.example` to a private service environment file. Set the VPS NetBird address, port 8767, database path, and a strong randomly generated API token. Restrict the environment file to the service administrator. Start the service and use `/api/health` to check that it is available.
 
-The optional Groq API key belongs only in the backend configuration. The UiPath workflow falls back to local extraction rules if the AI service is unavailable. The live deployment currently uses the tested rules.
+The optional Groq API key belongs only in the backend configuration. The UiPath workflow falls back to local extraction rules if the AI service is unavailable. The live VPS uses GPT-OSS 20B through Groq, with the tested local rules as a fallback.
 ## Admin management
 
 For the presentation, the website checks the public demo password in the browser immediately. It obtains a backend-authenticated session when the admin first saves a database change. Admins can create reports, edit item details and Lost/Found status, and delete listings from the shared SQLite database. Deleting an item removes it from the database. A newly received copy of its PDF can add it again; an already-present item is deduplicated.

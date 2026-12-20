@@ -62,7 +62,8 @@ def extract(text, source, digest):
           "response_format":{"type":"json_schema","json_schema":{"name":"notice","strict":True,"schema":SCHEMA}},
           "max_completion_tokens":3000,"temperature":0}
     request=Request("https://api.groq.com/openai/v1/chat/completions",data=json.dumps(body).encode(),
-                    headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
+                    headers={"Authorization":"Bearer "+key,"Content-Type":"application/json",
+                             "Accept":"application/json","User-Agent":"FindIt/1.0"})
     with urlopen(request, timeout=25) as response:
         content=json.load(response)["choices"][0]["message"]["content"]
     return validate_items(json.loads(content),source,digest)
