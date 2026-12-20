@@ -309,6 +309,9 @@ function closeAdminModal() {
     adminModal.hidden = true;
     adminPassword.value = "";
 }
+function setReportVisibility(visible) {
+    document.querySelectorAll("[data-admin-report]").forEach(element => { element.hidden = !visible; });
+}
 function clearAdmin() {
     isAdmin = false;
     adminToken = "";
@@ -316,6 +319,7 @@ function clearAdmin() {
     closeEdit();
     closeInspector();
     inspectorToggle.hidden = true;
+    setReportVisibility(false);
     showItems();
 }
 // The prompt is handled entirely in the browser. Obtain a server session only
@@ -381,6 +385,7 @@ adminForm.addEventListener("submit", function (event) {
     adminToken = "";
     adminLoginButton.textContent = "Logout Admin";
     inspectorToggle.hidden = false;
+    setReportVisibility(true);
     closeAdminModal();
     showItems();
 });

@@ -472,3 +472,4 @@ footer p, footer small {
 .inspector-fields dd { margin: 0; overflow-wrap: anywhere; }
 .inspector-footer { margin: 14px 0 0; font-size: 13px; color: #17734e; }
 @media (max-width: 1000px) { .inspector-grid { grid-template-columns: 1fr; } .inspector-pane { min-height: 160px; } .inspector-panel { width: calc(100% - 24px); padding: 14px; } }
+[data-admin-report][hidden] { display: none !important; }
