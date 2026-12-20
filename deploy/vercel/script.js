@@ -132,12 +132,6 @@ function makeCard(item) {
     badge.className = "badge " + item.type;
     badge.textContent = item.type.toUpperCase();
     top.appendChild(badge);
-    if (item.sourceFile) {
-        const review = document.createElement("span");
-        review.className = "review-indicator";
-        review.textContent = "Draft · Review needed";
-        top.appendChild(review);
-    }
     card.appendChild(top);
 
     const title = document.createElement("h3");
